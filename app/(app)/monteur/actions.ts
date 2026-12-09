@@ -151,6 +151,10 @@ export async function zetPuntOpgelost(formData: FormData) {
   if (UUID.test(puntId)) await rpc("werkbon_punt_oplossen", { p_montage: montageId, p_punt: puntId, p_opgelost: formData.get("opgelost") === "ja" });
   const terugNaar = String(formData.get("terug") ?? "");
   const projectId = String(formData.get("project_id") ?? "");
+  if (terugNaar === "start") {
+    revalidatePath("/");
+    redirect("/");
+  }
   if (terugNaar === "project" && UUID.test(projectId)) {
     revalidatePath(`/projecten/${projectId}`);
     redirect(`/projecten/${projectId}?montage=punt_bijgewerkt#montage`);
@@ -164,6 +168,10 @@ export async function werkbonGezien(formData: FormData) {
   const montageId = String(formData.get("montage_id") ?? "");
   const projectId = String(formData.get("project_id") ?? "");
   if (UUID.test(montageId)) await rpc("werkbon_gezien", { p_montage: montageId });
+  if (formData.get("terug") === "start") {
+    revalidatePath("/");
+    redirect("/");
+  }
   if (UUID.test(projectId)) {
     revalidatePath(`/projecten/${projectId}`);
     redirect(`/projecten/${projectId}?montage=gezien#montage`);
