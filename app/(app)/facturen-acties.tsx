@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { werkbonGezien, zetPuntOpgelost } from "./monteur/actions";
 import { maakServerClient } from "@/lib/supabase/server";
 import { euroTekst } from "@/lib/offerte/bereken";
 import { isTeLaat, type FactuurStatus } from "@/lib/facturatie/bereken";
@@ -28,12 +29,12 @@ export default async function FacturenActies({ rol }: { rol: string | null }) {
   );
   // Meldingen van monteurs: "kantoor moet reageren" en openstaande opleverpunten.
   const [{ data: wData }, { data: pData }] = await Promise.all([
-    supabase.from("werkbonnen").select("id, bijzonderheden, montages(project_id, projecten(naam, klanten(naam)))").eq("kantoor_actie", true).is("kantoor_gezien_op", null).limit(20),
-    supabase.from("opleverpunten").select("id, omschrijving, werkbonnen(montages(project_id, projecten(naam, klanten(naam))))").eq("status", "open").limit(20),
+    supabase.from("werkbonnen").select("id, bijzonderheden, montage_id, montages(project_id, projecten(naam, klanten(naam)))").eq("kantoor_actie", true).is("kantoor_gezien_op", null).limit(20),
+    supabase.from("opleverpunten").select("id, omschrijving, werkbonnen(montage_id, montages(project_id, projecten(naam, klanten(naam))))").eq("status", "open").limit(20),
   ]);
   type Herkomst = { project_id: string; projecten: { naam: string; klanten: { naam: string } | null } | null } | null;
-  const meldingen = ((wData ?? []) as unknown as { id: string; bijzonderheden: string | null; montages: Herkomst }[]).map((w) => ({ sleutel: `w-${w.id}`, soort: "Monteur meldt", kleur: "bg-amber-100 text-amber-900", herkomst: w.montages, tekst: w.bijzonderheden ?? "Kantoor moet reageren." }));
-  const punten = ((pData ?? []) as unknown as { id: string; omschrijving: string; werkbonnen: { montages: Herkomst } | null }[]).map((p) => ({ sleutel: `p-${p.id}`, soort: "Opleverpunt", kleur: "bg-red-100 text-red-800", herkomst: p.werkbonnen?.montages ?? null, tekst: p.omschrijving }));
+  const meldingen = ((wData ?? []) as unknown as { id: string; bijzonderheden: string | null; montage_id: string; montages: Herkomst }[]).map((w) => ({ sleutel: `w-${w.id}`, montageId: w.montage_id, puntId: null as string | null, soort: "Monteur meldt", kleur: "bg-amber-100 text-amber-900", herkomst: w.montages, tekst: w.bijzonderheden ?? "Kantoor moet reageren." }));
+  const punten = ((pData ?? []) as unknown as { id: string; omschrijving: string; werkbonnen: { montage_id: string; montages: Herkomst } | null }[]).map((p) => ({ sleutel: `p-${p.id}`, montageId: p.werkbonnen?.montage_id ?? "", puntId: p.id as string | null, soort: "Opleverpunt", kleur: "bg-red-100 text-red-800", herkomst: p.werkbonnen?.montages ?? null, tekst: p.omschrijving }));
   const montageMeldingen = [...meldingen, ...punten].filter((x) => x.herkomst);
   // Mails die de klant niet hebben bereikt (teruggekaatst, als spam gemeld, geblokkeerd) in de afgelopen twee weken.
   const sinds = new Date(new Date().getTime() - 14 * 86_400_000).toISOString();
@@ -70,11 +71,24 @@ export default async function FacturenActies({ rol }: { rol: string | null }) {
           </li>
         ))}
         {montageMeldingen.slice(0, 6).map((x) => (
-          <li key={x.sleutel}>
-            <Link href={`/projecten/${x.herkomst!.project_id}#montage`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-stone-200 bg-white px-4 py-2.5 text-sm hover:bg-stone-50">
+          <li key={x.sleutel} className="flex flex-wrap items-center gap-2 rounded-md border border-stone-200 bg-white pr-2 text-sm hover:bg-stone-50">
+            <Link href={`/projecten/${x.herkomst!.project_id}#montage`} className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 px-4 py-2.5">
               <span><span className={`mr-2 rounded-full px-2.5 py-0.5 text-xs font-semibold ${x.kleur}`}>{x.soort}</span><b>{x.herkomst!.projecten?.klanten?.naam ?? ""}</b> · {x.herkomst!.projecten?.naam}</span>
               <span className="max-w-md truncate text-stone-600">{x.tekst}</span>
             </Link>
+            {x.montageId && (
+              <form action={x.puntId ? zetPuntOpgelost : werkbonGezien}>
+                <input type="hidden" name="montage_id" value={x.montageId} />
+                <input type="hidden" name="terug" value="start" />
+                {x.puntId ? (
+                  <>
+                    <input type="hidden" name="punt_id" value={x.puntId} />
+                    <input type="hidden" name="opgelost" value="ja" />
+                  </>
+                ) : null}
+                <button className="rounded-md border border-green-700 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-900 hover:bg-green-100" title={x.puntId ? "Het opleverpunt is opgelost" : "Ik heb de melding gezien en afgehandeld"}>Gereed melden</button>
+              </form>
+            )}
           </li>
         ))}
         {hints.slice(0, 5).map((h) => {
