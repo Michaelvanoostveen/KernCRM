@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { maakServerClient } from "@/lib/supabase/server";
 import { haalRol } from "../start-gegevens";
 import { allesGelezen, zetMeldingMail } from "./actions";
+import PushSchakelaar from "./push-schakelaar";
 
 type Melding = { id: string; soort: string; tekst: string; project_id: string | null; aangemaakt: string; gelezen_op: string | null };
 
@@ -39,6 +40,7 @@ async function Inhoud() {
         <input type="hidden" name="aan" value={mailAan ? "nee" : "ja"} />
         <button className="rounded-md border border-stone-300 px-3 py-1.5 font-semibold hover:bg-stone-50">{mailAan ? "Uitzetten" : "Aanzetten"}</button>
       </form>
+      <PushSchakelaar publiekeSleutel={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
       {meldingen.length === 0 ? (
         <p className="mt-6 rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">Er zijn nog geen meldingen.</p>
       ) : (

@@ -24,7 +24,9 @@ export async function proxy(request: NextRequest) {
   // De online offerte voor de klant is bereikbaar met de geheime link, zonder inloggen.
   // De link uit een herstelmail komt langs /auth/herstel, nog zonder sessie.
   // De meldingen van Resend over bezorgde mail komen zonder inloggen binnen; de databasefunctie controleert de handtekening.
-  const openbaar = request.nextUrl.pathname.startsWith("/o/") || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/api/mail/webhook";
+  const openbaar = request.nextUrl.pathname.startsWith("/o/") || request.nextUrl.pathname.startsWith("/auth/") || request.nextUrl.pathname === "/api/mail/webhook"
+    // De service worker en het manifest worden opgehaald door de browser zelf, zonder sessie.
+    || request.nextUrl.pathname === "/sw.js" || request.nextUrl.pathname === "/manifest.webmanifest";
 
   if (!data.user && !opLogin && !openbaar) {
     return NextResponse.redirect(new URL("/login", request.url));
