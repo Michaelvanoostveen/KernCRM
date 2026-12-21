@@ -4,6 +4,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "KernCRM",
   description: "CRM voor kozijnbedrijven",
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "KernCRM", statusBarStyle: "default" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

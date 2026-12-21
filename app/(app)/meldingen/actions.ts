@@ -23,3 +23,22 @@ export async function zetMeldingMail(formData: FormData) {
   }
   redirect("/meldingen");
 }
+
+import { isPushEndpoint } from "@/lib/meldingen/push-tekst";
+
+/** Bewaart het pushabonnement van dit apparaat voor de ingelogde gebruiker. */
+export async function bewaarPushAbonnement(abonnement: { endpoint: string; p256dh: string; auth: string; apparaat?: string }): Promise<{ ok: boolean }> {
+  if (!isPushEndpoint(abonnement?.endpoint) || typeof abonnement.p256dh !== "string" || typeof abonnement.auth !== "string") return { ok: false };
+  const supabase = await maakServerClient();
+  const { data, error } = await supabase.rpc("push_abonnement_opslaan", { p_endpoint: abonnement.endpoint, p_p256dh: abonnement.p256dh, p_auth: abonnement.auth, p_apparaat: abonnement.apparaat ?? null });
+  if (error) console.error("push abonnement opslaan mislukt:", error.code, error.message);
+  return { ok: !error && (data as { ok?: boolean } | null)?.ok === true };
+}
+
+/** Haalt het pushabonnement van dit apparaat weg. */
+export async function verwijderPushAbonnement(endpoint: string): Promise<{ ok: boolean }> {
+  if (!isPushEndpoint(endpoint)) return { ok: false };
+  const supabase = await maakServerClient();
+  const { error } = await supabase.rpc("push_abonnement_verwijderen", { p_endpoint: endpoint });
+  return { ok: !error };
+}
